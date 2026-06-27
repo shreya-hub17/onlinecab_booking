@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cab Booking System</title>
+  <style>
+    :root {
+      --bg-light: #ffffff;
+      --bg-dark: #2c2c2c;
+      --text-light: #333;
+      --text-dark: #eee;
+      --primary: #5e60ce;
+      --danger: #dc3545;
+      --success: #28a745;
+    }
+
+    body {
+      background: url('https://media.istockphoto.com/id/519870714/photo/taxi.jpg?s=612x612&w=0&k=20&c=mzlqm5eisvu-B7hCyOK3LAsR4ugFTsHtC2kMWUmbA0Y=') no-repeat center center fixed;
+      background-size: cover;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body.dark-mode {
+      background-color: var(--bg-dark);
+      background-image: none;
+      color: var(--text-dark);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+
+    body.dark-mode .container {
+      background-color: rgba(58, 58, 58, 0.95);
+    }
+
+    label, h1, h2 {
+      color: var(--text-light);
+    }
+
+    body.dark-mode label,
+    body.dark-mode h1,
+    body.dark-mode h2 {
+      color: var(--text-dark);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .cancel-button {
+      background: var(--danger);
+    }
+
+    .toggle-mode {
+      background: black;
+      color: white;
+      border-radius: 20px;
+      padding: 5px 15px;
+      cursor: pointer;
+      margin: 20px auto;
+      display: block;
+      max-width: 150px;
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+
+    #progressBar {
+      width: 0%;
+      height: 5px;
+      background: var(--success);
+      transition: width 1s;
+    }
+
+    #successModal, #cancelModal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #28a745;
+      color: white;
+      padding: 20px;
+      border-radius: 15px;
+      z-index: 9999;
+      text-align: center;
+    }
+
+    #cancelModal {
+      background: #dc3545;
+    }
+  </style>
+</head>
+<body>
+
+<h1 style="text-align:center; font-size: 40px; color: white; font-weight: bold;">Welcome to Cab Booking System</h1>
+<button class="toggle-mode" onclick="toggleDarkMode()">🌙/☀ Mode</button>
+
+<div id="registerContainer" style="max-width: 400px; margin: 30px auto; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.6); border: 2px solid #444;">
+  <h2 style="text-align:center;">Customer Registration</h2>
+  <label>Name:</label>
+  <input type="text" id="regName">
+  <label>Email:</label>
+  <input type="email" id="regEmail">
+  <label>Password:</label>
+  <input type="password" id="regPassword">
+  <button onclick="registerUser()">Register</button>
+  <p style="text-align:center; margin-top:15px;">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+</div>
+
+<div id="loginContainer" style="max-width: 400px; margin: 30px auto; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 10px; display:none;">
+  <h2 style="text-align:center;">Login</h2>
+  <label>Email:</label>
+  <input type="email" id="loginEmail">
+  <label>Password:</label>
+  <input type="password" id="loginPassword">
+  <button onclick="loginUser()">Login</button>
+</div>
+
+<div id="thankYouMessage" style="display:none; text-align:center; margin: 50px auto; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 15px; max-width: 500px;">
+  <h1>Thank You for Contacting Us!</h1>
+  <p>Wishing you a Safe and Happy Journey!</p>
+  <button onclick="showBookingForm()">Proceed to Booking</button>
+</div>
+
+<div class="container" id="mainApp" style="display:none;">
+  <h1>Cab Booking</h1>
+  <form id="bookingForm">
+    <label>Name:</label>
+    <input type="text" id="name" required>
+    <label>Pickup Location:</label>
+    <input type="text" id="pickup" required>
+    <label>Drop Location:</label>
+    <input type="text" id="drop" required>
+    <label>Cab Type:</label>
+    <select id="cabType">
+      <option value="Mini">Mini</option>
+      <option value="Sedan">Sedan</option>
+      <option value="SUV">SUV</option>
+    </select>
+    <label>Mobile Number:</label>
+    <input type="text" id="mobile" required>
+    <label>Payment Method:</label>
+    <select id="payment" onchange="handlePaymentChange()">
+      <option value="Cash">Cash</option>
+      <option value="Card">Card</option>
+      <option value="UPI">UPI</option>
+    </select>
+    <div id="upiQR" style="display:none;">
+      <p>Scan to Pay:</p>
+      <img src="https://www.pdfmonk.com/assets/images/upi-portrait.png" alt="UPI QR" width="150">
+    </div>
+    <div id="cardDetails" style="display:none;">
+      <label>Card PIN:</label>
+      <input type="password" id="cardPin" maxlength="4">
+      <label>Select Bank:</label>
+      <select id="bankName">
+        <option value="">--Select--</option>
+        <option value="HDFC">HDFC</option>
+        <option value="SBI">SBI</option>
+        <option value="ICICI">ICICI</option>
+      </select>
+    </div>
+    <label>Booking Date:</label>
+    <input type="date" id="bookingDate" required>
+    <label>Booking Time:</label>
+    <input type="time" id="bookingTime" required>
+    <div id="progressBar"></div>
+    <button type="submit">Book Now</button>
+    <button type="button" class="cancel-button" onclick="cancelBooking()">Cancel</button>
+  </form>
+</div>
+
+<div id="successModal"></div>
+<div id="cancelModal"></div>
+
+<button onclick="viewRideHistory()" style="position: fixed; bottom:20px; right:20px;">View History</button>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("bookingDate").setAttribute("min", today);
+  });
+
+  function toggleDarkMode() {
+    document.body.classList.toggle("dark-mode");
+  }
+
+  function showLogin() {
+    document.getElementById("registerContainer").style.display = "none";
+    document.getElementById("loginContainer").style.display = "block";
+  }
+
+  function registerUser() {
+    const name = document.getElementById("regName").value.trim();
+    const email = document.getElementById("regEmail").value.trim();
+    const pass = document.getElementById("regPassword").value;
+    if (!name || !email || !pass) {
+      alert("Please fill all fields.");
+      return;
+    }
+    const user = { name, email, password: pass };
+    localStorage.setItem("user", JSON.stringify(user));
+    alert("Registration Successful! Please Login.");
+    showLogin();
+  }
+
+  function loginUser() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass = document.getElementById("loginPassword").value;
+    const stored = JSON.parse(localStorage.getItem("user"));
+    if ((stored && stored.email === email && stored.password === pass) || (email === "admin@cab.com" && pass === "admin123")) {
+      document.getElementById("loginContainer").style.display = "none";
+      document.getElementById("thankYouMessage").style.display = "block";
+    } else {
+      alert("Invalid Credentials");
+    }
+  }
+
+  function showBookingForm() {
+    document.getElementById("thankYouMessage").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+  }
+
+  function handlePaymentChange() {
+    const payment = document.getElementById("payment").value;
+    document.getElementById("upiQR").style.display = payment === "UPI" ? "block" : "none";
+    document.getElementById("cardDetails").style.display = payment === "Card" ? "block" : "none";
+  }
+
+  function cancelBooking() {
+    const reason = prompt("Reason for cancellation:");
+    if (!reason) return;
+    document.getElementById("bookingForm").reset();
+    const modal = document.getElementById("cancelModal");
+    modal.innerHTML = `Booking Cancelled!<br>Reason: ${reason}`;
+    modal.style.display = "block";
+    setTimeout(() => modal.style.display = "none", 4000);
+  }
+
+  document.getElementById("bookingForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    const date = document.getElementById("bookingDate").value;
+    const time = document.getElementById("bookingTime").value;
+    const bookingDateTime = new Date(`${date}T${time}`);
+    const now = new Date();
+    if (bookingDateTime < now) {
+      alert("You cannot book a ride in the past!");
+      return;
+    }
+    const distance = Math.floor(Math.random() * 15) + 2;
+    const fare = 50 + (15 * distance);
+    const arrivalTime = Math.floor(Math.random() * 14) + 2;
+    const drivers = [
+      { name: "Rahul Sharma", mobile: "9876543210", cab: "MH12AB4567", min: 2, max: 5 },
+      { name: "Sneha Patil", mobile: "9988776655", cab: "MH14XY7890", min: 6, max: 10 },
+      { name: "Amit Verma", mobile: "9123456789", cab: "MH01CD1122", min: 11, max: 15 }
+    ];
+    const driver = drivers.find(d => distance >= d.min && distance <= d.max) || drivers[0];
+    document.getElementById("progressBar").style.width = "100%";
+    setTimeout(() => {
+      document.getElementById("progressBar").style.width = "0%";
+      const modal = document.getElementById("successModal");
+      modal.innerHTML = `Booking Confirmed!<br>Fare: ₹${fare}<br>Driver: ${driver.name} (${driver.mobile})<br>Cab: ${driver.cab}<br>Estimated Arrival: ${arrivalTime} minutes`;
+      modal.style.display = "block";
+      setTimeout(() => modal.style.display = "none", 5000);
+      const ride = {
+        fare,
+        driver: driver.name,
+        cab: driver.cab,
+        time: new Date().toLocaleString(),
+        arrival: arrivalTime
+      };
+      const history = JSON.parse(localStorage.getItem("rideHistory")) || [];
+      history.push(ride);
+      localStorage.setItem("rideHistory", JSON.stringify(history));
+    }, 2000);
+  });
+
+  function viewRideHistory() {
+    const history = JSON.parse(localStorage.getItem("rideHistory")) || [];
+    if (history.length === 0) {
+      alert("No history found.");
+      return;
+    }
+    const message = history.map((r, i) =>
+      `${i + 1}. ${r.time}\nDriver: ${r.driver}\nCab: ${r.cab}\nFare: ₹${r.fare}\nArrival: ${r.arrival} min`
+    ).join("\n\n");
+    alert(message);
+  }
+</script>
+
+</body>
+</html>
+
